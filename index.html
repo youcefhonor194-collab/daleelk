@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليلك للخارج</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <style>
+    :root {
+      --bg1: #0f172a;
+      --bg2: #1d4ed8;
+      --card: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+    }
+    body.light {
+      --bg1: #e0f2fe;
+      --bg2: #bae6fd;
+      --card: rgba(255, 255, 255, 0.85);
+      --text: #0f172a;
+      --muted: #334155;
+      --accent: #0284c7;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: linear-gradient(160deg, var(--bg1), var(--bg2));
+      padding: 16px 16px 88px;
+    }
+    .app { max-width: 720px; margin: 0 auto; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, input, select {
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 10px;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.45);
+      color: #fff;
+      cursor: pointer;
+    }
+    body.light button, body.light input, body.light select {
+      background: #fff; color: #0f172a; border-color: #cbd5e1;
+    }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; background: rgba(56,189,248,0.22); }
+    .urgent { background: rgba(239,68,68,0.35); }
+    .done { background: rgba(100,116,139,0.45); }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      display: flex; justify-content: space-around;
+      background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(10px);
+      padding: 10px 6px; border-top: 1px solid rgba(255,255,255,0.15);
+    }
+    .nav button { background: transparent; border: none; color: #fff; font-size: 13px; }
+    .hidden { display: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid rgba(255,255,255,0.16); padding: 8px; text-align: start; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <h2 id="title" style="margin:0">دليلك للخارج</h2>
+      <div class="row">
+        <select id="langSelect" onchange="setLang(this.value)">
+          <option value="ar">العربية</option>
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+        </select>
+        <button onclick="toggleTheme()">🌓</button>
+      </div>
+    </div>
+
+    <section id="tab-home">
+      <div id="countriesList"></div>
+      <div class="card">
+        <h3>المطابقة الذكية</h3>
+        <div class="row">
+          <input id="gpa" type="number" step="0.1" min="0" max="20" placeholder="المعدل /20" value="14" />
+          <input id="budget" type="number" placeholder="الميزانية السنوية (€)" value="5000" />
+          <button onclick="runMatch()">احسب التوافق</button>
+        </div>
+        <div id="matchResult" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-sch" class="hidden">
+      <div class="card row">
+        <input id="q" oninput="renderSch()" placeholder="بحث..." style="flex:1;min-width:140px" />
+        <select id="fCountry" onchange="renderSch()">
+          <option value="">كل البلدان</option>
+          <option>فرنسا</option><option>إيطاليا</option><option>تركيا</option><option>المجر</option><option>كندا</option>
+        </select>
+        <select id="fLevel" onchange="renderSch()">
+          <option value="">كل المستويات</option>
+          <option>ليسانس</option><option>ماستر</option><option>دكتوراه</option>
+        </select>
+        <label><input id="fFree" type="checkbox" onchange="renderSch()" /> مجانية كلياً</label>
+      </div>
+      <div id="schList"></div>
+    </section>
+
+    <section id="tab-compare" class="hidden">
+      <div class="card">
+        <h3>مقارنة سريعة</h3>
+        <table>
+          <thead><tr><th>البلد</th><th>الرسوم</th><th>المعيشة/شهر</th><th>العمل</th></tr></thead>
+          <tbody id="cmpBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>حاسبة الميزانية</h3>
+        <div class="row">
+          <input id="cTuition" type="number" value="1000" placeholder="الدراسة" />
+          <input id="cLiving" type="number" value="700" placeholder="المعيشة/شهر" />
+          <input id="cMonths" type="number" value="12" placeholder="الأشهر" />
+          <input id="cTravel" type="number" value="900" placeholder="السفر" />
+          <button onclick="calcBudget()">احسب</button>
+        </div>
+        <p id="budgetOut"></p>
+      </div>
+    </section>
+
+    <section id="tab-more" class="hidden">
+      <div class="card">
+        <h3>الجزائر واللغة</h3>
+        <p>مصادقة الوثائق، الترجمة المحلفة، مواعيد TCF / DELF / IELTS / TEF، وملفات السفارات تُراجع دائماً من المصادر الرسمية.</p>
+      </div>
+      <div class="card">
+        <h3>المساعد السريع</h3>
+        <div class="row">
+          <input id="askInput" placeholder="اسأل عن المنح أو الفيزا..." style="flex:1" />
+          <button onclick="askBot()">إرسال</button>
+        </div>
+        <p id="askOut"></p>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav">
+    <button onclick="showTab('home')">البلدان</button>
+    <button onclick="showTab('sch')">المنح</button>
+    <button onclick="showTab('compare')">المقارنة</button>
+    <button onclick="showTab('more')">المزيد</button>
+  </nav>
+
+  <script>
+    const COUNTRIES = [
+      { name: 'فرنسا', tuition: 2850, living: 850, work: 'حتى 964 ساعة/سنة', docs: ['كشف النقاط', 'TCF/DELF', 'جواز السفر', 'رسالة تحفيز'] },
+      { name: 'إيطاليا', tuition: 1000, living: 700, work: 'حتى 20 ساعة/أسبوع', docs: ['كشف النقاط', 'إثبات لغة', 'جواز السفر', 'ضمان سكن'] },
+      { name: 'تركيا', tuition: 600, living: 450, work: 'حسب التصريح', docs: ['كشف النقاط', 'جواز السفر', 'شهادة طبية'] },
+      { name: 'المجر', tuition: 4000, living: 600, work: 'حتى 30 ساعة/أسبوع', docs: ['كشف النقاط', 'IELTS/TOEFL', 'جواز السفر'] },
+      { name: 'كندا', tuition: 18000, living: 1200, work: 'حتى 24 ساعة/أسبوع', docs: ['كشف النقاط', 'IELTS', 'إثبات مالي'] }
+    ];
+
+    const SCH = [
+      { title: 'Türkiye Bursları', country: 'تركيا', levels: ['ليسانس','ماستر','دكتوراه'], free: true, deadline: null, url: 'https://tbbs.turkiyeburslari.gov.tr/' },
+      { title: 'Stipendium Hungaricum', country: 'المجر', levels: ['ليسانس','ماستر','دكتوراه'], free: true, deadline: null, url: 'https://stipendiumhungaricum.hu/' },
+      { title: 'Campus France / Eiffel', country: 'فرنسا', levels: ['ماستر','دكتوراه'], free: false, deadline: null, url: 'https://www.campusfrance.org/' }
+    ];
+
+    const state = { favs: [] };
+    try {
+      const saved = JSON.parse(localStorage.getItem('daleel_state') || '{}');
+      if (Array.isArray(saved.favs)) state.favs = saved.favs;
+    } catch (_) {}
+
+    function saveState() {
+      try { localStorage.setItem('daleel_state', JSON.stringify(state)); } catch (_) {}
+    }
+
+    function showTab(name) {
+      ['home','sch','compare','more'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+    }
+
+    function toggleTheme() { document.body.classList.toggle('light'); }
+
+    function setLang(l) {
+      document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('title').textContent =
+        l === 'fr' ? 'Votre Guide Études' : l === 'en' ? 'Study Abroad Guide' : 'دليلك للخارج';
+    }
+
+    function deadlineBadge(d) {
+      if (!d) return '<span class="pill">الموعد غير مؤكد، شوف الموقع الرسمي</span>';
+      const diff = Math.ceil((new Date(d) - new Date()) / 86400000);
+      if (diff < 0) return '<span class="pill done">انتهى</span>';
+      return `<span class="pill ${diff < 30 ? 'urgent' : ''}">باقي ${diff} يوم</span>`;
+    }
+
+    function downloadIcs(title) {
+      const ics = `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:${title}\nEND:VEVENT\nEND:VCALENDAR`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+      a.download = 'scholarship.ics';
+      a.click();
+    }
+
+    function toggleFav(title) {
+      state.favs = state.favs.includes(title) ? state.favs.filter(x => x !== title) : [...state.favs, title];
+      saveState();
+      renderSch();
+    }
+
+    function renderCountries() {
+      document.getElementById('countriesList').innerHTML = COUNTRIES.map(c => `
+        <div class="card">
+          <strong>${c.name}</strong> — رسوم تقديرية: ${c.tuition} / معيشة: ${c.living}
+          <div style="margin-top:8px;color:var(--muted)">الوثائق: ${c.docs.join(' • ')}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('cmpBody').innerHTML = COUNTRIES.map(c => `
+        <tr><td>${c.name}</td><td>${c.tuition}</td><td>${c.living}</td><td>${c.work}</td></tr>
+      `).join('');
+    }
+
+    function renderSch() {
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const c = document.getElementById('fCountry').value;
+      const lvl = document.getElementById('fLevel').value;
+      const free = document.getElementById('fFree').checked;
+      const items = SCH.filter(s =>
+        (!q || s.title.toLowerCase().includes(q) || s.country.includes(q)) &&
+        (!c || s.country === c) &&
+        (!lvl || s.levels.includes(lvl)) &&
+        (!free || s.free)
+      );
+      document.getElementById('schList').innerHTML = items.map(s => `
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <strong>${s.title} (${s.country})</strong>
+            <button onclick="toggleFav('${s.title}')">${state.favs.includes(s.title) ? '♥' : '♡'}</button>
+          </div>
+          <div style="margin:8px 0">${deadlineBadge(s.deadline)}</div>
+          <div class="row">
+            <a href="${s.url}" target="_blank" rel="noopener" style="color:var(--accent)">الموقع الرسمي</a>
+            <button onclick="downloadIcs('${s.title}')">أضف للتقويم</button>
+          </div>
+        </div>
+      `).join('') || '<div class="card">لا توجد نتائج مطابقة.</div>';
+    }
+
+    function runMatch() {
+      const gpa = parseFloat(document.getElementById('gpa').value) || 0;
+      const budget = parseFloat(document.getElementById('budget').value) || 0;
+      const res = COUNTRIES.map(c => {
+        const score = Math.min(98, Math.max(35, Math.round((gpa / 20) * 60 + (budget >= c.tuition ? 35 : 15))));
+        return `<div>• ${c.name}: توافق تقريبي ${score}%</div>`;
+      }).join('');
+      document.getElementById('matchResult').innerHTML = res;
+    }
+
+    function calcBudget() {
+      const t = +document.getElementById('cTuition').value || 0;
+      const l = +document.getElementById('cLiving').value || 0;
+      const m = +document.getElementById('cMonths').value || 0;
+      const tr = +document.getElementById('cTravel').value || 0;
+      document.getElementById('budgetOut').textContent = `المجموع التقديري: ${t + l * m + tr}`;
+    }
+
+    function askBot() {
+      const v = document.getElementById('askInput').value.trim();
+      document.getElementById('askOut').textContent = v
+        ? 'راجع شروط اللغة والضمان المالي في الموقع الرسمي للبلد، واستعمل تبويب المنح لمقارنة المواعيد.'
+        : 'اكتب سؤالك أولاً.';
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    renderCountries();
+    renderSch();
+    runMatch();
+    calcBudget();
+  </script>
+</body>
+</html>
